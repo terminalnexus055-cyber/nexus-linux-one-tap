@@ -20,29 +20,16 @@ android {
         resValue "integer", "app_version_code", versionCode.toString()
     }
 
-    signingConfigs {
-        debug {
-            storeFile file('../vectras.jks')
-            keyAlias 'vectras'
-            storePassword '856856'
-            keyPassword '856856'
-        }
-        release {
-            storeFile file('../vectras.jks')
-            keyAlias 'vectras'
-            storePassword '856856'
-            keyPassword '856856'
-        }
-    }
+    // Never reuse upstream signing credentials. Debug builds use Android's
+    // standard local debug key; release signing is intentionally left to the
+    // owner's private signing configuration outside this repository.
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
