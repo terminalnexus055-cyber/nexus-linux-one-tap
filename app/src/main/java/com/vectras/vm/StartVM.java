@@ -403,29 +403,23 @@ public class StartVM {
         String params = "";
 
         if (MainSettingsManager.getVmUi(context).equals("VNC")) {
-            if (!MainSettingsManager.getVncExternalPassword(context).isEmpty()) {
-                params += "-object secret,id=vncpass,data=\"" + MainSettingsManager.getVncExternalPassword(context) + "\"";
-            }
-
-            params += (params.isEmpty() ? "" : " ") + "-vnc ";
-            // Allow connections only from localhost using localsocket without a password
-            if (MainSettingsManager.getVncExternal(context)) {
-                String vncParams = Config.defaultVNCHost + ":" + Config.defaultVNCPort;
-
-                if (!MainSettingsManager.getVncExternalPassword(context).isEmpty())
-                    vncParams += ",password-secret=vncpass";
-
-                params += vncParams;
+            String vncPassword = MainSettingsManager.getVncExternalPassword(context);
+            params += "-vnc ";
+            // TCP VNC is loopback-only and requires a configured password.
+            // Without a password, use the private Unix-domain socket instead.
+            if (MainSettingsManager.getVncExternal(context) && !vncPassword.isEmpty()) {
+                params = "-object secret,id=vncpass,data=\"" + vncPassword + "\" -vnc 127.0.0.1:" +
+                        Config.defaultVNCPort + ",password-secret=vncpass";
             } else {
-                params += "unix:" + Config.getLocalVNCSocketPath() + (MainSettingsManager.getVncLosslessQuality(context) ? ",lossy=off" : "");
-
+                params += "unix:" + Config.getLocalVNCSocketPath() +
+                        (MainSettingsManager.getVncLosslessQuality(context) ? ",lossy=off" : "");
                 if (QemuManager.isSupportSetRefreshRate(context))
                     params += ",refresh-rate=" + ((context instanceof Activity activity) ? QemuManager.getAppropriateRefreshRate(activity, mainParams, DeviceUtils.getMaxRefreshRate(activity)) : Integer.parseInt(ItemSettingsSelector.getVncRefreshRateValue(MainSettingsManager.getVncRefreshRate(context))));
             }
-
             params += " -monitor vc";
         } else if (MainSettingsManager.getVmUi(context).equals("SPICE")) {
-            params += "-spice port=6999,disable-ticketing=on";
+            // Keep SPICE reachable only from this device; never bind to all interfaces.
+            params += "-spice addr=127.0.0.1,port=6999,disable-ticketing=on";
         } else if (MainSettingsManager.getVmUi(context).equals("X11")) {
             params += "-display ";
             params += MainSettingsManager.getUseSdl(context) ? "sdl" : "gtk";
