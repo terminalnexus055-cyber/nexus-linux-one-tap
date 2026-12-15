@@ -122,7 +122,7 @@ public class Config {
     public static int MAX_DISPLAY_REFRESH_RATE = 100; //Hz
 
     // VNC Defaults
-    public static String defaultVNCHost = "0.0.0.0";
+    public static String defaultVNCHost = "127.0.0.1";
     public static String defaultVNCUsername = "vectras";
     public static String defaultVNCPasswd = "555555";
 
