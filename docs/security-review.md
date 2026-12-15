@@ -14,7 +14,7 @@
 
 These changes reduce exposure but do not constitute a complete security certification.
 
-1. **SPICE authentication:** SPICE is loopback-only, but it is not yet configured with a per-run authentication secret. Keep SPICE disabled for untrusted environments until that is implemented and tested. Loopback prevents LAN exposure, not access by another process on the same device.
+1. **SPICE authentication:** SPICE is loopback-only and uses the configured remote-desktop password through QEMU's secret object. Confirm the bundled QEMU build supports `password-secret` and test that clients without the password are rejected. Loopback prevents LAN exposure, not access by another process on the same device.
 2. **Guest/host isolation:** VM disk images are ordinary virtual disks. The optional shared-folder feature grants the guest read/write access to the configured shared folder. Do not place private Android data in that folder. A complete audit of custom QEMU parameters, virtfs/9p/virtiofs devices, USB passthrough, and guest-to-host escape surfaces remains necessary.
 3. **Supply-chain trust:** SHA-256 currently comes from the HTTPS setup manifest. This detects archive corruption or substitution that does not also alter the manifest, but it does not protect against compromise of the manifest source or its repository credentials. A signed manifest with an embedded public key, pinned release provenance, and reproducible release checks are still required for stronger authenticity.
 4. **Custom archives:** User-selected local QEMU archives are user-trusted input and do not have a repository-provided digest. Treat them as untrusted until a trusted checksum/signature is independently verified.
