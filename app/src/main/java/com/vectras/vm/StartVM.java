@@ -418,8 +418,13 @@ public class StartVM {
             }
             params += " -monitor vc";
         } else if (MainSettingsManager.getVmUi(context).equals("SPICE")) {
-            // Keep SPICE reachable only from this device; never bind to all interfaces.
-            params += "-spice addr=127.0.0.1,port=6999,disable-ticketing=on";
+            // SPICE must be loopback-only and ticket-authenticated.
+            String spicePassword = MainSettingsManager.getVncExternalPassword(context);
+            if (spicePassword.isEmpty()) {
+                throw new IllegalStateException("SPICE requires a configured remote-desktop password.");
+            }
+            params += "-object secret,id=spicepass,data=\"" + spicePassword + "\" " +
+                    "-spice addr=127.0.0.1,port=6999,password-secret=spicepass";
         } else if (MainSettingsManager.getVmUi(context).equals("X11")) {
             params += "-display ";
             params += MainSettingsManager.getUseSdl(context) ? "sdl" : "gtk";
