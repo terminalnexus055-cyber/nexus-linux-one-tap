@@ -8,6 +8,7 @@
 - Downloaded QEMU archives require HTTPS and a 64-character SHA-256 digest supplied by the setup manifest. The archive digest is checked before extraction.
 - QEMU archive listing rejects absolute paths and parent-directory traversal entries before extraction.
 - Android application backup is disabled.
+- Internal activities, the X11 preference receiver, and the Termux `RunCommandService` are no longer exported to other apps. This closes an especially dangerous inherited command-execution entry point: the service accepted an external command intent but did not enforce its documented `allow-external-apps` preference.
 - Cleartext network traffic is disabled at the application manifest level.
 
 ## Security boundaries and remaining work
@@ -21,9 +22,10 @@ These changes reduce exposure but do not constitute a complete security certific
 5. **Package repositories:** Alpine package installation relies on the package manager's repository signature verification. Repository keys, configured mirrors, and package policy still need an explicit audit.
 6. **Storage:** The inherited application still requests broad external-storage access for its existing file-manager and VM-image workflows. The guest is not intentionally mounted on Android's private app-data directory, but the broad host-side storage permission should be replaced with Storage Access Framework grants after all file-manager call sites are migrated.
 7. **FileProvider:** Its current external path configuration is broad. Audit every URI grant and narrow the provider paths to only files that must be shared.
-8. **Android privileges:** Overlay, secure-settings, microphone, and legacy storage permissions need call-site audits. Do not assume that declaring a permission grants it; Android may require user approval or signature-level privileges.
-9. **Runtime lifecycle:** Foreground-service and wake-lock acquisition/release paths, process-death handling, and Android 14+ service-type compliance still need runtime validation.
-10. **QEMU security:** Keep QEMU current, disable unnecessary device emulation and host-sharing features, and test the exact bundled QEMU build. No claim of guest-escape resistance is made by this review.
+8. **External import activity:** `RomReceiverActivity` remains exported to support opening `.cvbi` imports from other apps. Its URI handling must be hardened to accept only granted content URIs and copy imports into app-private storage before processing; arbitrary file-path handling still needs review.
+9. **Android privileges:** Overlay, secure-settings, microphone, and legacy storage permissions need call-site audits. Do not assume that declaring a permission grants it; Android may require user approval or signature-level privileges.
+10. **Runtime lifecycle:** Foreground-service and wake-lock acquisition/release paths, process-death handling, and Android 14+ service-type compliance still need runtime validation.
+11. **QEMU security:** Keep QEMU current, disable unnecessary device emulation and host-sharing features, and test the exact bundled QEMU build. No claim of guest-escape resistance is made by this review.
 
 ## Required validation before distributing an APK
 
