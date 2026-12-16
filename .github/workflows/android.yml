@@ -140,6 +140,30 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
+      - name: Package Android-native PRoot executables
+        run: |
+          python3 - <<'PY'
+          import tarfile, pathlib, hashlib
+          abis = {"arm64-v8a": "AArch64", "armeabi-v7a": "ARM", "x86": "Intel 80386", "x86_64": "Advanced Micro Devices X86-64"}
+          for abi, expected in abis.items():
+              archive = pathlib.Path(f"app/src/main/assets/bootstrap/{abi}.tar")
+              with tarfile.open(archive, "r:*") as tar:
+                  member = next((m for m in tar.getmembers() if m.name in ("./usr/bin/proot", "usr/bin/proot")), None)
+                  if member is None or not member.isfile():
+                      raise SystemExit(f"Missing usr/bin/proot in {archive}")
+                  payload = tar.extractfile(member).read()
+              if payload[:4] != b"\\x7fELF":
+                  raise SystemExit(f"{abi} proot is not an ELF executable")
+              destination = pathlib.Path(f"app/src/main/jniLibs/{abi}/libproot.so")
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              destination.write_bytes(payload)
+              destination.chmod(0o755)
+              print(f"{abi}: {len(payload)} bytes sha256={hashlib.sha256(payload).hexdigest()}")
+          PY
+          test -s app/src/main/jniLibs/arm64-v8a/libproot.so
+          file app/src/main/jniLibs/arm64-v8a/libproot.so
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so
+
       - name: Create CI debug signing key for shell-loader
         run: |
           mkdir -p "$HOME/.config/.android"
