@@ -1,0 +1,49 @@
+name: Proot Binary Investigation
+on:
+  push:
+    branches: [nexus-proot-native-exec-fix]
+    paths:
+      - '.github/workflows/proot-investigation.yml'
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect ARM64 bootstrap proot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import tarfile, pathlib, gzip, hashlib
+          p=pathlib.Path("app/src/main/assets/bootstrap/arm64-v8a.tar")
+          print("archive_size", p.stat().st_size)
+          print("magic", p.read_bytes()[:8].hex())
+          with tarfile.open(p, "r:*") as t:
+              members=t.getmembers()
+              print("member_count", len(members))
+              matches=[m for m in members if m.name.endswith("/proot") or m.name=="proot" or "proot" in m.name.lower()]
+              for m in matches:
+                  print("MATCH",m.name,"size",m.size,"mode",oct(m.mode),"type",m.type)
+                  if m.isfile():
+                      out=pathlib.Path("proot-arm64")
+                      out.write_bytes(t.extractfile(m).read())
+                      out.chmod(0o755)
+                      print("extracted",out,"sha256",hashlib.sha256(out.read_bytes()).hexdigest())
+          PY
+          file proot-arm64 | tee proot-file.txt
+          readelf -h proot-arm64 | tee proot-elf-header.txt
+          readelf -l proot-arm64 | tee proot-program-headers.txt
+          readelf -d proot-arm64 | tee proot-dynamic.txt || true
+          ldd proot-arm64 | tee proot-ldd.txt || true
+      - name: Upload investigation
+        uses: actions/upload-artifact@v4
+        with:
+          name: proot-arm64-investigation
+          path: |
+            proot-arm64
+            proot-file.txt
+            proot-elf-header.txt
+            proot-program-headers.txt
+            proot-dynamic.txt
+            proot-ldd.txt
