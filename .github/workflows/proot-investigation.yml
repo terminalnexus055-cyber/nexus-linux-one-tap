@@ -22,7 +22,7 @@ jobs:
           with tarfile.open(p, "r:*") as t:
               members=t.getmembers()
               print("member_count", len(members))
-              matches=[m for m in members if m.name.endswith("/proot") or m.name=="proot" or "proot" in m.name.lower()]
+              matches=[m for m in members if m.name in ("./usr/bin/proot", "usr/bin/proot")]
               for m in matches:
                   print("MATCH",m.name,"size",m.size,"mode",oct(m.mode),"type",m.type)
                   if m.isfile():
