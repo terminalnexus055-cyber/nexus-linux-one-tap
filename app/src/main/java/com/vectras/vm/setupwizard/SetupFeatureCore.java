@@ -4,6 +4,7 @@ import static android.os.Build.VERSION.SDK_INT;
 
 import android.content.Context;
 import android.os.Build;
+import android.system.Os;
 import android.util.Log;
 
 import com.termux.app.TermuxService;
@@ -109,18 +110,37 @@ public class SetupFeatureCore {
             return false;
         }
         File prootBinary = new File(context.getFilesDir(), "usr/bin/proot");
-        if (!prootBinary.isFile()) {
-            lastErrorLog = "The bundled proot executable is missing: " + prootBinary.getAbsolutePath();
+        File packagedProot = new File(context.getApplicationInfo().nativeLibraryDir, "libproot.so");
+        if (!packagedProot.isFile() || !packagedProot.canExecute()) {
+            lastErrorLog = "The packaged Android-native proot executable is missing or not executable: " + packagedProot.getAbsolutePath();
             return false;
         }
-        // Some Android tar implementations do not preserve executable bits reliably.
-        // Restore execute permission explicitly before any setup command launches proot.
-        if (!prootBinary.setExecutable(true, true) && !prootBinary.canExecute()) {
-            lastErrorLog = "Android refused execute permission for proot: " + prootBinary.getAbsolutePath();
+        // Android may mount app-private files/ as noexec. Run the same PRoot binary
+        // from the APK's extracted native-library directory, which Android prepares
+        // as an executable location. Keep usr/bin/proot as a symlink so existing
+        // scripts and command lines continue to work without changing their paths.
+        try {
+            if (prootBinary.exists() || android.system.Os.readlink(prootBinary.getAbsolutePath()) != null) {
+                if (!prootBinary.delete()) {
+                    lastErrorLog = "Unable to replace the private-files PRoot copy with the native-library link.";
+                    return false;
+                }
+            }
+        } catch (android.system.ErrnoException ignored) {
+            // The path is not currently a symlink; delete the extracted regular file below.
+            if (prootBinary.exists() && !prootBinary.delete()) {
+                lastErrorLog = "Unable to remove the extracted PRoot binary.";
+                return false;
+            }
+        }
+        try {
+            Os.symlink(packagedProot.getAbsolutePath(), prootBinary.getAbsolutePath());
+        } catch (Exception e) {
+            lastErrorLog = "Unable to link PRoot from Android's executable native-library directory: " + e;
             return false;
         }
         if (!prootBinary.canExecute()) {
-            lastErrorLog = "The proot binary is present but is not executable: " + prootBinary.getAbsolutePath();
+            lastErrorLog = "The native-library PRoot link is not executable: " + prootBinary.getAbsolutePath();
             return false;
         }
         File tmpDir = new File(context.getFilesDir(), "usr/tmp");
