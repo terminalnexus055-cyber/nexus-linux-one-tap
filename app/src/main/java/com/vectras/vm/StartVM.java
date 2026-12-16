@@ -438,7 +438,7 @@ public class StartVM {
 
     public static String removeDisplayParams(String params) {
         return params
-                .replaceAll("(?<=\\s|^)-object\\s+secret,id=vncpass[^\\s]*", "")
+                .replaceAll("(?<=\\s|^)-object\\s+secret,id=(?:vncpass|spicepass),[^\\s]*", "")
                 .replaceAll("(?<=\\s|^)-vnc\\b.*?(?=\\s+-monitor\\s+\\S+|$)", "")
                 .replaceAll("(?<=\\s|^)-vnc\\b[^\\s]*", "")
                 .replaceAll("(?<=\\s|^)-monitor\\s+\\S+", "")
