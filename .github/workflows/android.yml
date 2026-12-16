@@ -7,6 +7,7 @@ on:
       - master
       - nexus-access-check
       - nexus-play-protect-accessibility-fix
+      - nexus-proot-native-exec-fix
   pull_request:
     branches:
       - master
@@ -66,6 +67,26 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+
+      - name: Inspect ARM64 proot ELF before packaging
+        run: |
+          python3 - <<'PY'
+          import tarfile, pathlib, hashlib
+          archive = pathlib.Path("app/src/main/assets/bootstrap/arm64-v8a.tar")
+          print("archive_size", archive.stat().st_size, "magic", archive.read_bytes()[:8].hex())
+          with tarfile.open(archive, "r:*") as tar:
+              hits = [m for m in tar.getmembers() if pathlib.PurePosixPath(m.name).name == "proot"]
+              if not hits:
+                  raise SystemExit("No proot binary found in ARM64 bootstrap archive")
+              for member in hits:
+                  print("proot_path", member.name, "size", member.size, "mode", oct(member.mode))
+                  pathlib.Path("proot-arm64").write_bytes(tar.extractfile(member).read())
+          print("sha256", hashlib.sha256(pathlib.Path("proot-arm64").read_bytes()).hexdigest())
+          PY
+          file proot-arm64
+          readelf -h proot-arm64
+          readelf -l proot-arm64
+          readelf -d proot-arm64 || true
 
       - name: Build debug APK
         run: |
