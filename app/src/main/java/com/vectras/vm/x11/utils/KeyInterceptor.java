@@ -52,7 +52,6 @@ public class KeyInterceptor extends AccessibilityService {
                     .create()
                     .show();
 
-            X11Activity.prefs.enableAccessibilityServiceAutomatically.put(false);
         }
     }
 
