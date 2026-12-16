@@ -1,0 +1,26 @@
+name: Nexus Runner Diagnostic
+
+on:
+  push:
+    branches:
+      - nexus-access-check
+    paths:
+      - .github/workflows/runner-diagnostic.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-smoke-test:
+    name: Check GitHub-hosted runner startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner started
+        run: |
+          echo "Nexus runner diagnostic started."
+          echo "Runner OS: $RUNNER_OS"
+          echo "Runner architecture: $RUNNER_ARCH"
+          echo "GitHub ref: $GITHUB_REF"
+          echo "GitHub SHA: $GITHUB_SHA"
