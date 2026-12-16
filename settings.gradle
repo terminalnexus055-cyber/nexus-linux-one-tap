@@ -1,3 +1,13 @@
+pluginManagement {
+    repositories {
+        // Google-hosted Maven Central mirror avoids shared-egress 429s from repo.maven.apache.org.
+        maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+
 plugins {
     id "org.gradle.toolchains.foojay-resolver-convention" version "1.0.0"
 }
