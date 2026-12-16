@@ -84,7 +84,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      NEXUS_RELEASE_STORE_FILE: ${{ runner.temp }}/nexus-release.jks
       NEXUS_RELEASE_STORE_PASSWORD: ${{ secrets.NEXUS_RELEASE_STORE_PASSWORD }}
       NEXUS_RELEASE_KEY_ALIAS: ${{ secrets.NEXUS_RELEASE_KEY_ALIAS }}
       NEXUS_RELEASE_KEY_PASSWORD: ${{ secrets.NEXUS_RELEASE_KEY_PASSWORD }}
@@ -124,12 +123,15 @@ jobs:
       - name: Restore private release keystore
         env:
           NEXUS_RELEASE_KEYSTORE_BASE64: ${{ secrets.NEXUS_RELEASE_KEYSTORE_BASE64 }}
+          NEXUS_RELEASE_STORE_FILE: ${{ runner.temp }}/nexus-release.jks
         run: |
           printf '%s' "$NEXUS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$NEXUS_RELEASE_STORE_FILE"
           test -s "$NEXUS_RELEASE_STORE_FILE"
           chmod 600 "$NEXUS_RELEASE_STORE_FILE"
 
       - name: Build signed release APK
+        env:
+          NEXUS_RELEASE_STORE_FILE: ${{ runner.temp }}/nexus-release.jks
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleRelease
