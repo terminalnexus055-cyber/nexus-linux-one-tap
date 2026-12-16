@@ -1,4 +1,5 @@
 name: Nexus Android Build
+# CI rerun after removing the obsolete accessibility preference reference.
 
 on:
   push:
