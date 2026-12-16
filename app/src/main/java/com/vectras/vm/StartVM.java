@@ -32,6 +32,10 @@ public class StartVM {
     private static DataMainRoms vmConfigs;
 
     public static String env(Activity activity, DataMainRoms vmData) {
+        String customParameters = vmData.itemExtra == null ? "" : vmData.itemExtra;
+        if (!QemuParamSecurity.isSafeCustomParameters(customParameters)) {
+            throw new IllegalArgumentException("Unsafe custom QEMU parameters: host access and shell control syntax are not allowed.");
+        }
         if (VMManager.isVMRunning(activity, vmData.vmID)) return "";
 
         vmConfigs = vmData;
@@ -194,6 +198,11 @@ public class StartVM {
     }
 
     public static String env(Activity activity, String extras, String img, boolean isQuickRun) {
+        // Quick-run receives raw user parameters. Normal VM startup validates
+        // vmData.itemExtra separately before adding app-managed QEMU options.
+        if (isQuickRun && !QemuParamSecurity.isSafeCustomParameters(extras)) {
+            throw new IllegalArgumentException("Unsafe custom QEMU parameters: host access and shell control syntax are not allowed.");
+        }
         if (isQuickRun) {
             vmConfigs = new DataMainRoms();
             vmConfigs.isUseLocalTime = false;
@@ -400,46 +409,36 @@ public class StartVM {
 
 
     public static String getDisplayParams(Context context, String mainParams) {
-        String params = "";
+        String ui = MainSettingsManager.getVmUi(context);
 
-        if (MainSettingsManager.getVmUi(context).equals("VNC")) {
-            if (!MainSettingsManager.getVncExternalPassword(context).isEmpty()) {
-                params += "-object secret,id=vncpass,data=\"" + MainSettingsManager.getVncExternalPassword(context) + "\"";
+        if (ui.equals("VNC")) {
+            // A Unix-domain socket in the app-private cache is not exposed on the LAN.
+            String params = "-vnc unix:" + Config.getLocalVNCSocketPath();
+            if (MainSettingsManager.getVncLosslessQuality(context)) params += ",lossy=off";
+            if (QemuManager.isSupportSetRefreshRate(context)) {
+                params += ",refresh-rate=" + ((context instanceof Activity activity)
+                        ? QemuManager.getAppropriateRefreshRate(activity, mainParams, DeviceUtils.getMaxRefreshRate(activity))
+                        : Integer.parseInt(ItemSettingsSelector.getVncRefreshRateValue(MainSettingsManager.getVncRefreshRate(context))));
             }
-
-            params += (params.isEmpty() ? "" : " ") + "-vnc ";
-            // Allow connections only from localhost using localsocket without a password
-            if (MainSettingsManager.getVncExternal(context)) {
-                String vncParams = Config.defaultVNCHost + ":" + Config.defaultVNCPort;
-
-                if (!MainSettingsManager.getVncExternalPassword(context).isEmpty())
-                    vncParams += ",password-secret=vncpass";
-
-                params += vncParams;
-            } else {
-                params += "unix:" + Config.getLocalVNCSocketPath() + (MainSettingsManager.getVncLosslessQuality(context) ? ",lossy=off" : "");
-
-                if (QemuManager.isSupportSetRefreshRate(context))
-                    params += ",refresh-rate=" + ((context instanceof Activity activity) ? QemuManager.getAppropriateRefreshRate(activity, mainParams, DeviceUtils.getMaxRefreshRate(activity)) : Integer.parseInt(ItemSettingsSelector.getVncRefreshRateValue(MainSettingsManager.getVncRefreshRate(context))));
+            return params + " -monitor vc";
+        } else if (ui.equals("SPICE")) {
+            String password = MainSettingsManager.getVncExternalPassword(context);
+            if (password == null || !password.matches("[A-Za-z0-9_-]{1,64}")) {
+                throw new IllegalStateException("SPICE requires a 1-64 character password using letters, numbers, _ or -.");
             }
-
-            params += " -monitor vc";
-        } else if (MainSettingsManager.getVmUi(context).equals("SPICE")) {
-            params += "-spice port=6999,disable-ticketing=on";
-        } else if (MainSettingsManager.getVmUi(context).equals("X11")) {
-            params += "-display ";
-            params += MainSettingsManager.getUseSdl(context) ? "sdl" : "gtk";
+            return "-object secret,id=spicepass,data=" + password
+                    + " -spice addr=127.0.0.1,port=6999,password-secret=spicepass";
+        } else if (ui.equals("X11")) {
+            String params = "-display " + (MainSettingsManager.getUseSdl(context) ? "sdl" : "gtk");
             if (SettingsData.opengl(context)) params += ",gl=on";
-            params += " -monitor ";
-            params += MainSettingsManager.getRunQemuWithXterm(context) ? "stdio" : "vc";
+            return params + " -monitor " + (MainSettingsManager.getRunQemuWithXterm(context) ? "stdio" : "vc");
         }
-
-        return params;
+        return "";
     }
 
     public static String removeDisplayParams(String params) {
         return params
-                .replaceAll("(?<=\\s|^)-object\\s+secret,id=vncpass[^\\s]*", "")
+                .replaceAll("(?<=\\s|^)-object\\s+secret,id=(?:vncpass|spicepass),[^\\s]*", "")
                 .replaceAll("(?<=\\s|^)-vnc\\b.*?(?=\\s+-monitor\\s+\\S+|$)", "")
                 .replaceAll("(?<=\\s|^)-vnc\\b[^\\s]*", "")
                 .replaceAll("(?<=\\s|^)-monitor\\s+\\S+", "")

@@ -426,15 +426,18 @@ public class SetupWizard2Activity extends AppCompatActivity {
                         installQemuFromAlpinePackages = QemuSetupPolicy.usesAlpinePackages(abi, url);
                         // No release URL is hard-coded: the repository JSON selects the archive.
                         if (url.startsWith("https://") && Uri.parse(url).getHost() != null) {
-                            qemuDownloadUrl = url;
                             String digestKey = key + "_sha256";
-                            if (manifest.has(digestKey) && !manifest.get(digestKey).isJsonNull()) {
-                                String digest = manifest.get(digestKey).getAsString();
-                                if (!digest.matches("[0-9a-fA-F]{64}")) {
-                                    throw new IllegalArgumentException("Invalid QEMU SHA-256 in setup JSON");
-                                }
-                                qemuDownloadSha256 = digest;
+                            if (!manifest.has(digestKey) || manifest.get(digestKey).isJsonNull() ||
+                                    !manifest.get(digestKey).isJsonPrimitive() ||
+                                    !manifest.get(digestKey).getAsJsonPrimitive().isString()) {
+                                throw new IllegalArgumentException("QEMU archive is missing its required SHA-256 digest");
                             }
+                            String digest = manifest.get(digestKey).getAsString().trim();
+                            if (!digest.matches("[0-9a-fA-F]{64}")) {
+                                throw new IllegalArgumentException("Invalid QEMU SHA-256 in setup JSON");
+                            }
+                            qemuDownloadUrl = url;
+                            qemuDownloadSha256 = digest;
                         }
                     }
                 } catch (Exception e) {

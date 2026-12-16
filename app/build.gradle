@@ -20,18 +20,17 @@ android {
         resValue "integer", "app_version_code", versionCode.toString()
     }
 
+    // Release credentials are supplied only through CI environment variables.
+    // Never commit the keystore or passwords to this repository.
     signingConfigs {
-        debug {
-            storeFile file('../vectras.jks')
-            keyAlias 'vectras'
-            storePassword '856856'
-            keyPassword '856856'
-        }
         release {
-            storeFile file('../vectras.jks')
-            keyAlias 'vectras'
-            storePassword '856856'
-            keyPassword '856856'
+            def releaseStoreFile = System.getenv('NEXUS_RELEASE_STORE_FILE')
+            if (releaseStoreFile) {
+                storeFile file(releaseStoreFile)
+                storePassword System.getenv('NEXUS_RELEASE_STORE_PASSWORD')
+                keyAlias System.getenv('NEXUS_RELEASE_KEY_ALIAS')
+                keyPassword System.getenv('NEXUS_RELEASE_KEY_PASSWORD')
+            }
         }
     }
 
@@ -42,7 +41,6 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
