@@ -46,6 +46,14 @@ android {
         }
     }
 
+    // Compress and extract native libraries to nativeLibraryDir.
+    // PRoot must run from this executable location on Android noexec app-data mounts.
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+
     buildFeatures {
         viewBinding true
         buildConfig true
