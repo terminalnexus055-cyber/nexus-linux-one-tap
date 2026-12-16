@@ -80,7 +80,7 @@ jobs:
 
   build-release:
     name: Build signed release APK
-    if: ${{ github.event_name == 'workflow_dispatch' && secrets.NEXUS_RELEASE_KEYSTORE_BASE64 != '' && secrets.NEXUS_RELEASE_STORE_PASSWORD != '' && secrets.NEXUS_RELEASE_KEY_ALIAS != '' && secrets.NEXUS_RELEASE_KEY_PASSWORD != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -89,6 +89,13 @@ jobs:
       NEXUS_RELEASE_KEY_ALIAS: ${{ secrets.NEXUS_RELEASE_KEY_ALIAS }}
       NEXUS_RELEASE_KEY_PASSWORD: ${{ secrets.NEXUS_RELEASE_KEY_PASSWORD }}
     steps:
+      - name: Check release signing configuration
+        run: |
+          test -n "$NEXUS_RELEASE_STORE_PASSWORD"
+          test -n "$NEXUS_RELEASE_KEY_ALIAS"
+          test -n "$NEXUS_RELEASE_KEY_PASSWORD"
+          test -n "${{ secrets.NEXUS_RELEASE_KEYSTORE_BASE64 }}"
+
       - name: Checkout source
         uses: actions/checkout@v4
 
