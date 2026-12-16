@@ -404,40 +404,31 @@ public class StartVM {
 
 
     public static String getDisplayParams(Context context, String mainParams) {
-        String params = "";
+        String ui = MainSettingsManager.getVmUi(context);
 
-        if (MainSettingsManager.getVmUi(context).equals("VNC")) {
-            String vncPassword = MainSettingsManager.getVncExternalPassword(context);
-            params += "-vnc ";
-            // TCP VNC is loopback-only and requires a configured password.
-            // Without a password, use the private Unix-domain socket instead.
-            if (MainSettingsManager.getVncExternal(context) && !vncPassword.isEmpty()) {
-                params = "-object secret,id=vncpass,data=\"" + vncPassword + "\" -vnc 127.0.0.1:" +
-                        Config.defaultVNCPort + ",password-secret=vncpass";
-            } else {
-                params += "unix:" + Config.getLocalVNCSocketPath() +
-                        (MainSettingsManager.getVncLosslessQuality(context) ? ",lossy=off" : "");
-                if (QemuManager.isSupportSetRefreshRate(context))
-                    params += ",refresh-rate=" + ((context instanceof Activity activity) ? QemuManager.getAppropriateRefreshRate(activity, mainParams, DeviceUtils.getMaxRefreshRate(activity)) : Integer.parseInt(ItemSettingsSelector.getVncRefreshRateValue(MainSettingsManager.getVncRefreshRate(context))));
+        if (ui.equals("VNC")) {
+            // A Unix-domain socket in the app-private cache is not exposed on the LAN.
+            String params = "-vnc unix:" + Config.getLocalVNCSocketPath();
+            if (MainSettingsManager.getVncLosslessQuality(context)) params += ",lossy=off";
+            if (QemuManager.isSupportSetRefreshRate(context)) {
+                params += ",refresh-rate=" + ((context instanceof Activity activity)
+                        ? QemuManager.getAppropriateRefreshRate(activity, mainParams, DeviceUtils.getMaxRefreshRate(activity))
+                        : Integer.parseInt(ItemSettingsSelector.getVncRefreshRateValue(MainSettingsManager.getVncRefreshRate(context))));
             }
-            params += " -monitor vc";
-        } else if (MainSettingsManager.getVmUi(context).equals("SPICE")) {
-            // SPICE must be loopback-only and ticket-authenticated.
-            String spicePassword = MainSettingsManager.getVncExternalPassword(context);
-            if (spicePassword.isEmpty()) {
-                throw new IllegalStateException("SPICE requires a configured remote-desktop password.");
+            return params + " -monitor vc";
+        } else if (ui.equals("SPICE")) {
+            String password = MainSettingsManager.getVncExternalPassword(context);
+            if (password == null || !password.matches("[A-Za-z0-9_-]{1,64}")) {
+                throw new IllegalStateException("SPICE requires a 1-64 character password using letters, numbers, _ or -.");
             }
-            params += "-object secret,id=spicepass,data=\"" + spicePassword + "\" " +
-                    "-spice addr=127.0.0.1,port=6999,password-secret=spicepass";
-        } else if (MainSettingsManager.getVmUi(context).equals("X11")) {
-            params += "-display ";
-            params += MainSettingsManager.getUseSdl(context) ? "sdl" : "gtk";
+            return "-object secret,id=spicepass,data=" + password
+                    + " -spice addr=127.0.0.1,port=6999,password-secret=spicepass";
+        } else if (ui.equals("X11")) {
+            String params = "-display " + (MainSettingsManager.getUseSdl(context) ? "sdl" : "gtk");
             if (SettingsData.opengl(context)) params += ",gl=on";
-            params += " -monitor ";
-            params += MainSettingsManager.getRunQemuWithXterm(context) ? "stdio" : "vc";
+            return params + " -monitor " + (MainSettingsManager.getRunQemuWithXterm(context) ? "stdio" : "vc");
         }
-
-        return params;
+        return "";
     }
 
     public static String removeDisplayParams(String params) {
