@@ -30,8 +30,9 @@ allprojects {
 }
 
 ext {
-    toolsVersion = properties.get('TOOLS_VERSION', '35.0.0')
-    compileApi = properties.get('COMPILE_API', 35)
-    targetApi = properties.get('TARGET_API', 28)
-    minApi = properties.get('MIN_API', 23)
+    // Resolve values supplied by gradle.properties explicitly in CI.
+    toolsVersion = providers.gradleProperty('TOOLS_VERSION').getOrElse('35.0.0')
+    compileApi = providers.gradleProperty('COMPILE_API').getOrElse('35').toInteger()
+    targetApi = providers.gradleProperty('TARGET_API').getOrElse('28').toInteger()
+    minApi = providers.gradleProperty('MIN_API').getOrElse('23').toInteger()
 }
