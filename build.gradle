@@ -4,8 +4,8 @@ buildscript {
         kotlin_version = '2.3.10'
     }
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
     }
 
     dependencies {
@@ -20,8 +20,8 @@ tasks.register('clean', Delete) {
 
 allprojects {
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
     }
 }
 
