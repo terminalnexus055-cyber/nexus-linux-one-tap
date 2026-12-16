@@ -108,6 +108,21 @@ public class SetupFeatureCore {
             lastErrorLog = "The bundled bootstrap or Alpine system is incomplete.";
             return false;
         }
+        File prootBinary = new File(context.getFilesDir(), "usr/bin/proot");
+        if (!prootBinary.isFile()) {
+            lastErrorLog = "The bundled proot executable is missing: " + prootBinary.getAbsolutePath();
+            return false;
+        }
+        // Some Android tar implementations do not preserve executable bits reliably.
+        // Restore execute permission explicitly before any setup command launches proot.
+        if (!prootBinary.setExecutable(true, true) && !prootBinary.canExecute()) {
+            lastErrorLog = "Android refused execute permission for proot: " + prootBinary.getAbsolutePath();
+            return false;
+        }
+        if (!prootBinary.canExecute()) {
+            lastErrorLog = "The proot binary is present but is not executable: " + prootBinary.getAbsolutePath();
+            return false;
+        }
         File tmpDir = new File(context.getFilesDir(), "usr/tmp");
         if (!tmpDir.isDirectory() && !tmpDir.mkdirs()) {
             lastErrorLog = "Failed to create the proot temporary directory.";
