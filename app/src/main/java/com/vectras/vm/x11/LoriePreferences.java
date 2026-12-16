@@ -1,7 +1,6 @@
 package com.vectras.vm.x11;
 
 import static android.Manifest.permission.POST_NOTIFICATIONS;
-import static android.Manifest.permission.WRITE_SECURE_SETTINGS;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.Build.VERSION.SDK_INT;
@@ -62,7 +61,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.vectras.vm.BuildConfig;
-import com.vectras.vm.x11.utils.KeyInterceptor;
 import com.vectras.vm.x11.utils.SamsungDexUtils;
 import com.vectras.vm.x11.utils.TermuxX11ExtraKeys;
 import com.vectras.vm.R;
@@ -344,14 +342,6 @@ public class LoriePreferences extends AppCompatActivity implements PreferenceFra
             setVisible("displayResolutionExact", displayResMode.contentEquals("exact"));
             setVisible("displayResolutionCustom", displayResMode.contentEquals("custom"));
 
-            setEnabled("dexMetaKeyCapture", !prefs.enableAccessibilityServiceAutomatically.get());
-            setEnabled("enableAccessibilityServiceAutomatically", !prefs.dexMetaKeyCapture.get());
-            setEnabled("pauseKeyInterceptingWithEsc", prefs.dexMetaKeyCapture.get() ||
-                    prefs.enableAccessibilityServiceAutomatically.get() ||
-                    KeyInterceptor.isLaunched());
-            setEnabled("enableAccessibilityServiceAutomatically", prefs.enableAccessibilityServiceAutomatically.get() || KeyInterceptor.isLaunched());
-            setEnabled("filterOutWinkey", prefs.enableAccessibilityServiceAutomatically.get() || KeyInterceptor.isLaunched());
-
             boolean displayStretchEnabled = "exact".contentEquals(prefs.displayResolutionMode.get()) || "custom".contentEquals(prefs.displayResolutionMode.get());
             setEnabled("displayStretch", displayStretchEnabled);
             setEnabled("adjustResolution", displayStretchEnabled);
@@ -440,22 +430,6 @@ public class LoriePreferences extends AppCompatActivity implements PreferenceFra
 
             if ("showAdditionalKbd".contentEquals(key) && (Boolean) newValue)
                 prefs.additionalKbdVisible.put(true);
-
-            if ("enableAccessibilityServiceAutomatically".contentEquals(key)) {
-                if (!((Boolean) newValue))
-                    KeyInterceptor.shutdown(false);
-                if (requireContext().checkSelfPermission(WRITE_SECURE_SETTINGS) != PERMISSION_GRANTED) {
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle("Permission denied")
-                            .setMessage("Android requires WRITE_SECURE_SETTINGS permission to start accessibility service automatically.\n" +
-                                    "Please, launch this command using ADB:\n" +
-                                    "adb shell pm grant " + requireContext().getPackageName() + " android.permission.WRITE_SECURE_SETTINGS")
-                            .setNegativeButton("OK", null)
-                            .create()
-                            .show();
-                    return false;
-                }
-            }
 
             requireContext().sendBroadcast(new Intent(ACTION_PREFERENCES_CHANGED) {{
                 putExtra("key", key);
@@ -563,20 +537,6 @@ public class LoriePreferences extends AppCompatActivity implements PreferenceFra
                                 }
 
                                 edit.putString("displayResolutionCustom", newValue);
-                                break;
-                            }
-                            case "enableAccessibilityServiceAutomatically": {
-                                if (!"true".equals(newValue))
-                                    KeyInterceptor.shutdown(false);
-                                else if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) != PERMISSION_GRANTED) {
-                                    sendResponse(remote, 1, 1, "Permission denied.\n" +
-                                            "Android requires WRITE_SECURE_SETTINGS permission to change `enableAccessibilityServiceAutomatically` setting.\n" +
-                                            "Please, launch this command using ADB:\n" +
-                                            "adb shell pm grant com.vectras.vm.x11 android.permission.WRITE_SECURE_SETTINGS");
-                                    return;
-                                }
-
-                                edit.putBoolean("enableAccessibilityServiceAutomatically", "true".contentEquals(newValue));
                                 break;
                             }
                             case "extra_keys_config": {
