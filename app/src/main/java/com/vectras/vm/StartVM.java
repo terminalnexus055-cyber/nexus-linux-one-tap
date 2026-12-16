@@ -32,6 +32,10 @@ public class StartVM {
     private static DataMainRoms vmConfigs;
 
     public static String env(Activity activity, DataMainRoms vmData) {
+        String customParameters = vmData.itemExtra == null ? "" : vmData.itemExtra;
+        if (!QemuParamSecurity.isSafeCustomParameters(customParameters)) {
+            throw new IllegalArgumentException("Unsafe custom QEMU parameters: host access and shell control syntax are not allowed.");
+        }
         if (VMManager.isVMRunning(activity, vmData.vmID)) return "";
 
         vmConfigs = vmData;
@@ -194,9 +198,10 @@ public class StartVM {
     }
 
     public static String env(Activity activity, String extras, String img, boolean isQuickRun) {
-        // Restrict free-form QEMU options before shell-based command assembly.
-        if (!QemuParamSecurity.isSafeCustomParameters(extras)) {
-            throw new IllegalArgumentException("Unsafe QEMU parameters: host filesystem/device access and shell control syntax are not allowed.");
+        // Quick-run receives raw user parameters. Normal VM startup validates
+        // vmData.itemExtra separately before adding app-managed QEMU options.
+        if (isQuickRun && !QemuParamSecurity.isSafeCustomParameters(extras)) {
+            throw new IllegalArgumentException("Unsafe custom QEMU parameters: host access and shell control syntax are not allowed.");
         }
         if (isQuickRun) {
             vmConfigs = new DataMainRoms();
