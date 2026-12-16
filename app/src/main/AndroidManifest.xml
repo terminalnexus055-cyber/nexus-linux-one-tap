@@ -32,7 +32,6 @@
         android:required="false" />
 
     <application
-        android:extractNativeLibs="true"
         android:name=".VectrasApp"
         android:allowBackup="false"
         android:banner="@drawable/tv_banner"
