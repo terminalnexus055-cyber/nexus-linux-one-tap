@@ -63,16 +63,7 @@ jobs:
         run: |
           DEBUG_KEYSTORE="$HOME/.config/.android/debug.keystore"
           mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
-          keytool -genkeypair -v \\
-            -keystore "$DEBUG_KEYSTORE" \\
-            -storepass android \\
-            -keypass android \\
-            -alias androiddebugkey \\
-            -keyalg RSA \\
-            -keysize 2048 \\
-            -validity 10000 \\
-            -dname "CN=Android Debug,O=Android,C=US" \\
-            -noprompt
+          keytool -genkeypair -v -keystore "$DEBUG_KEYSTORE" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
 
       - name: Restore private release keystore
         env:
