@@ -33,7 +33,8 @@ public final class QemuParamSecurity {
                 case "monitor": case "qmp": case "serial": case "parallel":
                 case "debugcon": case "gdb": case "vnc": case "spice":
                 case "display": case "daemonize": case "pidfile": case "runas":
-                case "sandbox": case "trace": case "d": case "plugin":\n                case "run-with": case "chroot": case "net": case "nic":
+                case "sandbox": case "trace": case "d": case "plugin":
+                case "run-with": case "chroot": case "net": case "nic":
                     return false;
             }
         }
