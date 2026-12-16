@@ -194,6 +194,10 @@ public class StartVM {
     }
 
     public static String env(Activity activity, String extras, String img, boolean isQuickRun) {
+        // Restrict free-form QEMU options before shell-based command assembly.
+        if (!QemuParamSecurity.isSafeCustomParameters(extras)) {
+            throw new IllegalArgumentException("Unsafe QEMU parameters: host filesystem/device access and shell control syntax are not allowed.");
+        }
         if (isQuickRun) {
             vmConfigs = new DataMainRoms();
             vmConfigs.isUseLocalTime = false;
