@@ -54,6 +54,26 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
+      # The shell-loader module reads the app's debug signing certificate while
+      # Gradle evaluates its build file. CI runners do not create this key by
+      # default, so create an ephemeral Android debug key for that build-time
+      # fingerprint. The final app release remains signed with the private
+      # Nexus release keystore restored in the following step.
+      - name: Create ephemeral Android debug keystore for shell-loader
+        run: |
+          DEBUG_KEYSTORE="$HOME/.config/.android/debug.keystore"
+          mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
+          keytool -genkeypair -v \\
+            -keystore "$DEBUG_KEYSTORE" \\
+            -storepass android \\
+            -keypass android \\
+            -alias androiddebugkey \\
+            -keyalg RSA \\
+            -keysize 2048 \\
+            -validity 10000 \\
+            -dname "CN=Android Debug,O=Android,C=US" \\
+            -noprompt
+
       - name: Restore private release keystore
         env:
           NEXUS_RELEASE_KEYSTORE_BASE64: ${{ secrets.NEXUS_RELEASE_KEYSTORE_BASE64 }}
