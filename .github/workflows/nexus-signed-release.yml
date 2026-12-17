@@ -59,6 +59,22 @@ jobs:
       # default, so create an ephemeral Android debug key for that build-time
       # fingerprint. The final app release remains signed with the private
       # Nexus release keystore restored in the following step.
+      - name: Build Android-compatible PRoot and loader (pinned upstream)
+        env:
+          PROOT_UPSTREAM_COMMIT: 863c117c91be5e87a7d4253d9f1a14e30cb73c9a
+        run: |
+          set -euxo pipefail
+          git clone https://github.com/oonid/pr.git "$RUNNER_TEMP/oonid-pr"
+          git -C "$RUNNER_TEMP/oonid-pr" checkout "$PROOT_UPSTREAM_COMMIT"
+          git -C "$RUNNER_TEMP/oonid-pr" submodule update --init vendor/samba
+          bash "$RUNNER_TEMP/oonid-pr/scripts/build.sh" --arch=arm64 --ndk-path="$ANDROID_HOME/ndk/27.3.13750724"
+          install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/proot" app/src/main/jniLibs/arm64-v8a/libproot.so
+          install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/loader" app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so | grep -E 'Machine:.*AArch64'
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot-loader.so | grep -E 'Machine:.*AArch64'
+          strings app/src/main/jniLibs/arm64-v8a/libproot.so | grep -q PROOT_LOADER
+          echo "Pinned Android-compatible PRoot and PROOT_LOADER installed."
+
       - name: Create ephemeral Android debug keystore for shell-loader
         run: |
           DEBUG_KEYSTORE="$HOME/.config/.android/debug.keystore"
