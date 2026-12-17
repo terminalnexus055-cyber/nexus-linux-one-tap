@@ -91,7 +91,7 @@ jobs:
 
   build-release:
     name: Build signed release APK
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/nexus-proot-native-exec-fix' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/nexus-proot-native-exec-fix' || github.ref == 'refs/heads/nexus-android-proot-loader-fix' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
