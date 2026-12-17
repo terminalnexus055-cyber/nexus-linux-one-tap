@@ -152,7 +152,7 @@ jobs:
                   if member is None or not member.isfile():
                       raise SystemExit(f"Missing usr/bin/proot in {archive}")
                   payload = tar.extractfile(member).read()
-              if payload[:4] != b"\\x7fELF":
+              if payload[:4] != b"\x7fELF":
                   raise SystemExit(f"{abi} proot is not an ELF executable")
               destination = pathlib.Path(f"app/src/main/jniLibs/{abi}/libproot.so")
               destination.parent.mkdir(parents=True, exist_ok=True)
