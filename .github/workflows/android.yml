@@ -8,6 +8,7 @@ on:
       - nexus-access-check
       - nexus-play-protect-accessibility-fix
       - nexus-proot-native-exec-fix
+      - nexus-android-proot-loader-fix
   pull_request:
     branches:
       - master
