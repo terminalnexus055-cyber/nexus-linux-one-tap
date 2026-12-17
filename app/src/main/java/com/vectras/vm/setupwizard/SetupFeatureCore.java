@@ -110,9 +110,15 @@ public class SetupFeatureCore {
             return false;
         }
         File prootBinary = new File(context.getFilesDir(), "usr/bin/proot");
-        File packagedProot = new File(context.getApplicationInfo().nativeLibraryDir, "libproot.so");
+        File nativeLibraryDir = new File(context.getApplicationInfo().nativeLibraryDir);
+        File packagedProot = new File(nativeLibraryDir, "libproot.so");
+        File packagedProotLoader = new File(nativeLibraryDir, "libproot-loader.so");
         if (!packagedProot.isFile() || !packagedProot.canExecute()) {
-            lastErrorLog = "The packaged Android-native proot executable is missing or not executable: " + packagedProot.getAbsolutePath();
+            lastErrorLog = "The Android-compatible PRoot executable is missing or not executable: " + packagedProot.getAbsolutePath();
+            return false;
+        }
+        if (!packagedProotLoader.isFile() || !packagedProotLoader.canExecute()) {
+            lastErrorLog = "The Android-compatible PRoot loader is missing or not executable: " + packagedProotLoader.getAbsolutePath();
             return false;
         }
         // Android may mount app-private files/ as noexec. Run the same PRoot binary
