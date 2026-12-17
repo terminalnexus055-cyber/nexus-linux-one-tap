@@ -129,6 +129,9 @@ public class Terminal2 {
                 // from nativeLibraryDir, avoiding W^X restrictions on app-private rootfs files.
                 String prootLoader = new File(context.getApplicationInfo().nativeLibraryDir, "libproot-loader.so").getAbsolutePath();
                 processBuilder.environment().put("PROOT_LOADER", prootLoader);
+                // The app process already inherits Android's zygote seccomp policy;
+                // do not install PRoot's additional filter on top of it.
+                processBuilder.environment().put("PROOT_NO_SECCOMP", "1");
                 processBuilder.environment().put("HOME", home);
                 processBuilder.environment().put("USER", user);
                 processBuilder.environment().put("TERM", "xterm-256color");
