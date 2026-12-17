@@ -45,7 +45,7 @@ jobs:
       - name: Install pinned Android build components
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platforms;android-37.0" "build-tools;36.1.0" "ndk;27.3.13750724" "cmake;3.22.1"
+          sdkmanager --install "platforms;android-37.0" "build-tools;36.1.0" "ndk;27.3.13750724" "ndk;27.2.12479018" "cmake;3.22.1"
 
           # Android 17's platform package is published as android-37.0,
           # while this project's Android Gradle Plugin resolves compileSdk 37
@@ -69,7 +69,7 @@ jobs:
           git clone https://github.com/oonid/pr.git "$RUNNER_TEMP/oonid-pr"
           git -C "$RUNNER_TEMP/oonid-pr" checkout "$PROOT_UPSTREAM_COMMIT"
           git -C "$RUNNER_TEMP/oonid-pr" submodule update --init vendor/samba
-          bash "$RUNNER_TEMP/oonid-pr/scripts/build.sh" --arch=arm64 --ndk-path="$ANDROID_HOME/ndk/27.3.13750724"
+          bash "$RUNNER_TEMP/oonid-pr/scripts/build.sh" --arch=arm64 --ndk-path="$ANDROID_HOME/ndk/27.2.12479018"
           install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/proot" app/src/main/jniLibs/arm64-v8a/libproot.so
           install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/loader" app/src/main/jniLibs/arm64-v8a/libproot-loader.so
           readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so | grep -E 'Machine:.*AArch64'
