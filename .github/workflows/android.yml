@@ -60,31 +60,21 @@ jobs:
             keytool -genkeypair -v -keystore "$HOME/.config/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Package Android-native PRoot executables
+      - name: Build Android-compatible PRoot and loader (pinned upstream)
+        env:
+          PROOT_UPSTREAM_COMMIT: 863c117c91be5e87a7d4253d9f1a14e30cb73c9a
         run: |
-          python3 - <<'PY'
-          import tarfile, pathlib, hashlib
-          abis = {"arm64-v8a": "AArch64", "armeabi-v7a": "ARM", "x86": "Intel 80386", "x86_64": "Advanced Micro Devices X86-64"}
-          for abi, expected in abis.items():
-              archive = pathlib.Path(f"app/src/main/assets/bootstrap/{abi}.tar")
-              with tarfile.open(archive, "r:*") as tar:
-                  member = next((m for m in tar.getmembers() if m.name in ("./usr/bin/proot", "usr/bin/proot")), None)
-                  if member is None or not member.isfile():
-                      raise SystemExit(f"Missing usr/bin/proot in {archive}")
-                  payload = tar.extractfile(member).read()
-              if payload[:4] != b"\x7fELF":
-                  raise SystemExit(f"{abi} proot is not an ELF executable")
-              destination = pathlib.Path(f"app/src/main/jniLibs/{abi}/libproot.so")
-              destination.parent.mkdir(parents=True, exist_ok=True)
-              destination.write_bytes(payload)
-              destination.chmod(0o755)
-              print(f"{abi}: {len(payload)} bytes sha256={hashlib.sha256(payload).hexdigest()}")
-          PY
-          file app/src/main/jniLibs/arm64-v8a/libproot.so
-          readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so
-          readelf -l app/src/main/jniLibs/arm64-v8a/libproot.so
-          readelf -d app/src/main/jniLibs/arm64-v8a/libproot.so
-
+          set -euxo pipefail
+          git clone https://github.com/oonid/pr.git "$RUNNER_TEMP/oonid-pr"
+          git -C "$RUNNER_TEMP/oonid-pr" checkout "$PROOT_UPSTREAM_COMMIT"
+          git -C "$RUNNER_TEMP/oonid-pr" submodule update --init vendor/samba
+          bash "$RUNNER_TEMP/oonid-pr/scripts/build.sh" --arch=arm64 --ndk-path="$ANDROID_HOME/ndk/27.3.13750724"
+          install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/proot" app/src/main/jniLibs/arm64-v8a/libproot.so
+          install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/loader" app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so | grep -E 'Machine:.*AArch64'
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot-loader.so | grep -E 'Machine:.*AArch64'
+          strings app/src/main/jniLibs/arm64-v8a/libproot.so | grep -q PROOT_LOADER
+          echo "Pinned Android-compatible PRoot and PROOT_LOADER installed."
       - name: Build debug APK
         run: |
           chmod +x ./gradlew
@@ -140,30 +130,21 @@ jobs:
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
 
-      - name: Package Android-native PRoot executables
+      - name: Build Android-compatible PRoot and loader (pinned upstream)
+        env:
+          PROOT_UPSTREAM_COMMIT: 863c117c91be5e87a7d4253d9f1a14e30cb73c9a
         run: |
-          python3 - <<'PY'
-          import tarfile, pathlib, hashlib
-          abis = {"arm64-v8a": "AArch64", "armeabi-v7a": "ARM", "x86": "Intel 80386", "x86_64": "Advanced Micro Devices X86-64"}
-          for abi, expected in abis.items():
-              archive = pathlib.Path(f"app/src/main/assets/bootstrap/{abi}.tar")
-              with tarfile.open(archive, "r:*") as tar:
-                  member = next((m for m in tar.getmembers() if m.name in ("./usr/bin/proot", "usr/bin/proot")), None)
-                  if member is None or not member.isfile():
-                      raise SystemExit(f"Missing usr/bin/proot in {archive}")
-                  payload = tar.extractfile(member).read()
-              if payload[:4] != b"\x7fELF":
-                  raise SystemExit(f"{abi} proot is not an ELF executable")
-              destination = pathlib.Path(f"app/src/main/jniLibs/{abi}/libproot.so")
-              destination.parent.mkdir(parents=True, exist_ok=True)
-              destination.write_bytes(payload)
-              destination.chmod(0o755)
-              print(f"{abi}: {len(payload)} bytes sha256={hashlib.sha256(payload).hexdigest()}")
-          PY
-          test -s app/src/main/jniLibs/arm64-v8a/libproot.so
-          file app/src/main/jniLibs/arm64-v8a/libproot.so
-          readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so
-
+          set -euxo pipefail
+          git clone https://github.com/oonid/pr.git "$RUNNER_TEMP/oonid-pr"
+          git -C "$RUNNER_TEMP/oonid-pr" checkout "$PROOT_UPSTREAM_COMMIT"
+          git -C "$RUNNER_TEMP/oonid-pr" submodule update --init vendor/samba
+          bash "$RUNNER_TEMP/oonid-pr/scripts/build.sh" --arch=arm64 --ndk-path="$ANDROID_HOME/ndk/27.3.13750724"
+          install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/proot" app/src/main/jniLibs/arm64-v8a/libproot.so
+          install -D -m 0755 "$RUNNER_TEMP/oonid-pr/build/out/arm64/loader" app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot.so | grep -E 'Machine:.*AArch64'
+          readelf -h app/src/main/jniLibs/arm64-v8a/libproot-loader.so | grep -E 'Machine:.*AArch64'
+          strings app/src/main/jniLibs/arm64-v8a/libproot.so | grep -q PROOT_LOADER
+          echo "Pinned Android-compatible PRoot and PROOT_LOADER installed."
       - name: Create CI debug signing key for shell-loader
         run: |
           mkdir -p "$HOME/.config/.android"
